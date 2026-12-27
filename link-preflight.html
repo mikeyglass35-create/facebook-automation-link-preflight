@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check the destination and campaign tags in a Facebook link post before handing it off.">
+  <title>Facebook Automation Link Preflight</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f0f3f8;
+      --white: #ffffff;
+      --ink: #122240;
+      --muted: #465877;
+      --stroke: #c6d1e4;
+      --blue: #2049bd;
+      --navy: #101f3e;
+      --success: #176349;
+      --warning: #913c17;
+      --shadow: 0 12px 40px #223a6d12;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.35rem); line-height: 1.08; letter-spacing: -.045em; }
+    h2 { font-size: 1.28rem; line-height: 1.25; letter-spacing: -.018em; }
+    button, input { font: inherit; }
+    .wrap { max-width: 1180px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 48px); }
+    header { background: var(--navy); color: var(--white); padding-block: 29px 34px; border-bottom: 4px solid #7996ed; }
+    header p { color: #d6e0f8; margin-top: 12px; max-width: 60ch; }
+    main { padding-block: 26px 28px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .86fr); gap: 20px; align-items: start; }
+    .panel { background: var(--white); border: 1px solid var(--stroke); border-radius: 18px; padding: clamp(17px, 3vw, 26px); box-shadow: var(--shadow); }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 21px; }
+    label { display: block; font-size: .88rem; font-weight: 680; margin-bottom: 6px; }
+    input { display: block; width: 100%; min-width: 0; border: 1px solid var(--stroke); border-radius: 8px; padding: 9px 10px; color: var(--ink); background: #f9fbff; }
+    input::placeholder { color: var(--muted); opacity: 1; }
+    .field + .field, .tags { margin-top: 13px; }
+    fieldset { margin-inline: 0; padding: 0; min-width: 0; border: 0; }
+    legend { margin-bottom: 8px; font-size: .89rem; font-weight: 740; padding: 0; }
+    .tag-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+    .tag-grid label { margin-bottom: 0; }
+    .tag-grid input { margin-top: 5px; font-weight: 400; }
+    .full { grid-column: 1 / -1; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    button { border-radius: 8px; border: 1px solid var(--blue); padding: 8px 13px; font-size: .9rem; font-weight: 680; background: var(--blue); color: var(--white); cursor: pointer; }
+    button.secondary { background: #f3f6ff; color: #1b3d9b; border-color: #b6c6ee; }
+    button:disabled { background: #e8edf6; border-color: var(--stroke); color: #52617d; cursor: default; }
+    :focus-visible { outline: 3px solid #ce612d; outline-offset: 3px; }
+    #summary { min-height: 24px; color: var(--muted); margin-bottom: 12px; }
+    #checks { padding: 0; margin: 0; list-style: none; }
+    .item { border-top: 1px solid #e1e7f2; padding-block: 10px; overflow-wrap: anywhere; }
+    .item strong { display: block; font-size: .9rem; }
+    .item p { margin-top: 3px; color: var(--muted); font-size: .83rem; }
+    .pass { color: var(--success); }
+    .fix { color: var(--warning); }
+    footer { padding-bottom: 24px; color: var(--muted); font-size: .83rem; }
+    @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 350px) { .tag-grid { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Facebook Link Preflight</h1>
+      <p>Compare a draft link with the approved destination. Check campaign tags before you schedule the post.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="layout">
+      <section class="panel" aria-labelledby="input-heading">
+        <div class="panel-head">
+          <h2 id="input-heading">Post links</h2>
+          <button type="button" class="secondary" id="example">Load example</button>
+        </div>
+        <form id="preflight" novalidate>
+          <div class="field">
+            <label for="approved">Approved destination URL</label>
+            <input id="approved" type="url" inputmode="url" placeholder="https://example.org/workshop" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="draft">Draft post URL</label>
+            <input id="draft" type="url" inputmode="url" placeholder="Paste the link from the draft" autocomplete="off" spellcheck="false">
+          </div>
+          <fieldset class="tags">
+            <legend>Expected campaign tags</legend>
+            <div class="tag-grid">
+              <label for="source">utm_source<input id="source" value="facebook" autocomplete="off" spellcheck="false"></label>
+              <label for="medium">utm_medium<input id="medium" value="organic_social" autocomplete="off" spellcheck="false"></label>
+              <label class="full" for="campaign">utm_campaign<input id="campaign" placeholder="e.g. winter_workshop" autocomplete="off" spellcheck="false"></label>
+            </div>
+          </fieldset>
+          <div class="actions">
+            <button type="submit">Run checks</button>
+            <button type="reset" class="secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="output-heading">
+        <div class="panel-head"><h2 id="output-heading">Review</h2></div>
+        <p id="summary" role="status">Enter both URLs to start a local review.</p>
+        <ul id="checks"></ul>
+        <div class="actions">
+          <button type="button" id="download" class="secondary" disabled>Download handoff</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap">Checks run locally. Use public URLs and open the final link and preview separately.</footer>
+  <script>
+    "use strict";
+
+    const form = document.querySelector("#preflight");
+    const checksList = document.querySelector("#checks");
+    const summary = document.querySelector("#summary");
+    const download = document.querySelector("#download");
+    const fields = Object.fromEntries([...form.querySelectorAll("input")].map(input => [input.id, input]));
+    const requiredTags = { utm_source: "source", utm_medium: "medium", utm_campaign: "campaign" };
+    const exampleApproved = "https://example.org/workshops?location=north#registration";
+    let handoff = null;
+    let usingExample = false;
+
+    function parsePublicUrl(value) {
+      const clean = value.trim();
+      if (!/^https:\/\//i.test(clean) || /[\s\\]/u.test(clean)) return null;
+      try {
+        const url = new URL(clean);
+        return url.hostname && !url.username && !url.password ? url : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function destinationQuery(url) {
+      const keys = [...new Set(url.searchParams.keys())]
+        .filter(key => !key.toLowerCase().startsWith("utm_"))
+        .sort();
+      const entries = keys.map(key => [key, url.searchParams.getAll(key)]);
+      return JSON.stringify(entries);
+    }
+
+    function reviewLinks(approvedValue, draftValue, expected) {
+      const approved = parsePublicUrl(approvedValue);
+      const draft = parsePublicUrl(draftValue);
+      const checks = [];
+      function record(label, passed, detail) {
+        checks.push({ label, passed, detail });
+      }
+
+      record("Approved URL", Boolean(approved), approved ? approved.origin + approved.pathname : "Enter a full HTTPS URL without embedded credentials.");
+      record("Draft URL", Boolean(draft), draft ? draft.origin + draft.pathname : "Enter a full HTTPS URL without embedded credentials.");
+      if (!approved || !draft) return checks;
+
+      record("Destination", approved.origin === draft.origin && approved.pathname === draft.pathname,
+        "Compare the host, port and path against the approved link.");
+      record("Page parameters", destinationQuery(approved) === destinationQuery(draft),
+        "Keep the approved non-UTM query keys and values. Parameter order can differ.");
+      record("On-page section", approved.hash === draft.hash,
+        "Keep the approved anchor if the link should open at a specific section.");
+
+      const tagIssues = [];
+      const tags = new Map();
+      for (const [key, value] of draft.searchParams) {
+        const lower = key.toLowerCase();
+        if (!lower.startsWith("utm_")) continue;
+        if (key !== lower) tagIssues.push(key + " should be lowercase");
+        if (tags.has(lower)) tagIssues.push(lower + " appears more than once");
+        if (!value.trim()) tagIssues.push(lower + " is empty");
+        tags.set(lower, value);
+      }
+      record("Tag formatting", tagIssues.length === 0,
+        tagIssues.length ? tagIssues.join(". ") + "." : "UTM keys are lowercase, unique and nonempty.");
+
+      for (const [key, desired] of Object.entries(expected)) {
+        const actual = tags.get(key);
+        if (!desired) {
+          record(key, false, "Enter the expected value for this campaign.");
+        } else if (actual === undefined) {
+          record(key, false, "Missing from the draft. Expected " + desired + ".");
+        } else {
+          record(key, actual === desired, actual === desired ? "Matches " + desired + "." : "Expected " + desired + ", found " + (actual || "(empty)") + ".");
+        }
+      }
+      return checks;
+    }
+
+    function clearReview(message) {
+      handoff = null;
+      download.disabled = true;
+      checksList.replaceChildren();
+      summary.textContent = message;
+    }
+
+    function runReview() {
+      const approved = fields.approved.value.trim();
+      const draft = fields.draft.value.trim();
+      const expected = Object.fromEntries(Object.entries(requiredTags).map(([key, id]) => [key, fields[id].value.trim()]));
+      const checks = reviewLinks(approved, draft, expected);
+      const fixes = checks.filter(check => !check.passed);
+      const issues = fixes.length;
+      const orderedChecks = [...fixes, ...checks.filter(check => check.passed)];
+      checksList.replaceChildren(...orderedChecks.map(check => {
+        const item = document.createElement("li");
+        const label = document.createElement("strong");
+        const detail = document.createElement("p");
+        item.className = "item";
+        label.className = check.passed ? "pass" : "fix";
+        label.textContent = (check.passed ? "Pass" : "Fix") + " · " + check.label;
+        detail.textContent = check.detail;
+        item.append(label, detail);
+        return item;
+      }));
+      summary.textContent = issues ? issues + (issues === 1 ? " item needs a fix." : " items need a fix.") : "All local checks passed. Verify the live page and preview next.";
+      handoff = issues ? null : { approved, draft, expected, usingExample };
+      download.disabled = !handoff;
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      runReview();
+    });
+    form.addEventListener("input", () => clearReview("Links or tags changed. Run checks again."));
+    form.addEventListener("reset", () => {
+      usingExample = false;
+      clearReview("Enter both URLs to start a local review.");
+    });
+    document.querySelector("#example").addEventListener("click", () => {
+      usingExample = true;
+      fields.approved.value = exampleApproved;
+      fields.draft.value = "https://example.org/workshops?location=north&utm_source=facebook&utm_medium=organic_social&utm_campaign=winter_open_day#registration";
+      fields.source.value = "facebook";
+      fields.medium.value = "organic_social";
+      fields.campaign.value = "winter_workshop";
+      runReview();
+    });
+    download.addEventListener("click", () => {
+      if (!handoff) return;
+      const text = [
+        "Facebook link handoff", handoff.usingExample ? "Started from fictional example data." : "",
+        "", "Approved destination", handoff.approved, "", "Draft post URL", handoff.draft, "",
+        ...Object.entries(handoff.expected).map(([key, value]) => key + "=" + value), "",
+        "Local destination and campaign checks passed.",
+        "Still to do: open the final URL, check the Facebook preview, confirm the account and publishing time.", ""
+      ].filter((line, index) => line || index !== 1).join("\n");
+      const objectUrl = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = "facebook-link-handoff.txt";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    });
+  </script>
+</body>
+</html>
